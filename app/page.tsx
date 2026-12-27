@@ -5,7 +5,7 @@ export default function Home() {
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <span className="badge bg-[#ddd0ff]">TensorFlow.js · hand tracking · arcade</span>
+          <span className="badge bg-[#ddd0ff]">MediaPipe · hand tracking · arcade</span>
           <h1 className="font-display mt-3 text-5xl font-black leading-none sm:text-7xl">
             Catch stars<br />with your <span className="text-[#7c3aed]">hand.</span> ✋⭐
           </h1>

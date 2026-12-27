@@ -9,7 +9,7 @@ const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "600"], variabl
 
 export const metadata: Metadata = {
   title: "PosePlay — Catch stars with your hand",
-  description: "A webcam arcade game powered by TensorFlow.js hand tracking. Catch falling stars, dodge bombs — or play with mouse and touch. Video never leaves your device.",
+  description: "A webcam arcade game powered by MediaPipe hand tracking. Catch falling stars, dodge bombs — or play with mouse and touch. Video never leaves your device.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
