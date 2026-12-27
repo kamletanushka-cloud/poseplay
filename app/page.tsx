@@ -10,8 +10,8 @@ export default function Home() {
             Catch stars<br />with your <span className="text-[#7c3aed]">hand.</span> ✋⭐
           </h1>
           <p className="mt-4 max-w-xl text-lg font-semibold leading-8 text-[#4c4358]">
-            Your webcam becomes the controller. Steer the catcher with your index finger,
-            grab every star, dodge every bomb. No camera? Mouse and touch play the exact same game.
+            Your webcam becomes the controller. The glowing ring follows your palm and nearby stars drift into it.
+            Grab every star, dodge every bomb. No camera? Mouse and touch play the exact same game.
           </p>
         </div>
         <div className="badge rotate-3 bg-[#8ee63a] text-base">60 seconds · 3 lives · 10 levels</div>
