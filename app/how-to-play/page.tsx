@@ -25,7 +25,7 @@ export default function HowToPlay() {
       <section className="sticker mt-6 bg-[#ddd0ff] p-6 sm:p-8">
         <h2 className="font-display text-3xl font-black">🔒 Camera privacy</h2>
         <p className="mt-3 max-w-3xl leading-8">
-          Your video never leaves this device. Hand tracking runs locally in your browser with TensorFlow.js —
+          Your video never leaves this device. Hand tracking runs locally in your browser with MediaPipe HandLandmarker —
           frames are analysed on your machine and discarded. Nothing is recorded, uploaded, or shared.
           Turn the camera off anytime with the “Camera off” button, and the game continues with mouse or touch.
         </p>
