@@ -225,13 +225,19 @@ export function mapHandPoint(x: number, y: number): Point {
   };
 }
 
-/** Palm centre from MediaPipe keypoints (pixel coords), mapped to the playfield. */
+/**
+ * Palm centre from MediaPipe HandLandmarker landmarks, which are already
+ * normalised to 0..1 of the video frame. Mapped to the playfield.
+ */
 export function palmCentre(
-  keypoints: Array<{ x: number; y: number }>, videoWidth: number, videoHeight: number,
+  landmarks: Array<{ x: number; y: number }> | null | undefined,
 ): Point | null {
-  const pts = PALM_LANDMARKS.map((i) => keypoints[i]).filter(Boolean);
-  if (pts.length < 3 || videoWidth <= 0 || videoHeight <= 0) return null;
-  const avgX = pts.reduce((sum, p) => sum + p.x, 0) / pts.length / videoWidth;
-  const avgY = pts.reduce((sum, p) => sum + p.y, 0) / pts.length / videoHeight;
+  if (!landmarks) return null;
+  const pts = PALM_LANDMARKS.map((i) => landmarks[i]).filter(
+    (p) => p && Number.isFinite(p.x) && Number.isFinite(p.y),
+  );
+  if (pts.length < 3) return null;
+  const avgX = pts.reduce((sum, p) => sum + p.x, 0) / pts.length;
+  const avgY = pts.reduce((sum, p) => sum + p.y, 0) / pts.length;
   return mapHandPoint(avgX, avgY);
 }

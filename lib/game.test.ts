@@ -166,15 +166,20 @@ describe("hand tracking", () => {
     expect(mapHandPoint(0.5, 0.04).y).toBeCloseTo(0);
     expect(mapHandPoint(0.5, 0.96).y).toBeCloseTo(1);
   });
-  it("palm centre averages wrist + knuckles, ignoring fingertips", () => {
-    const kp = Array.from({ length: 21 }, () => ({ x: 0, y: 0 }));
-    // Palm landmarks centred in a 640x480 frame; fingertip (8) far away
-    for (const i of [0, 5, 9, 13, 17]) kp[i] = { x: 320, y: 240 };
-    kp[8] = { x: 640, y: 0 };
-    const centre = palmCentre(kp, 640, 480);
+  it("palm centre averages wrist + knuckles from normalised landmarks, ignoring fingertips", () => {
+    const lm = Array.from({ length: 21 }, () => ({ x: 0, y: 0 }));
+    // HandLandmarker landmarks are normalised 0..1; palm centred, fingertip (8) far away
+    for (const i of [0, 5, 9, 13, 17]) lm[i] = { x: 0.5, y: 0.5 };
+    lm[8] = { x: 1, y: 0 };
+    const centre = palmCentre(lm);
     expect(centre).not.toBeNull();
     expect(centre!.x).toBeCloseTo(0.5);
     expect(centre!.y).toBeCloseTo(0.5);
-    expect(palmCentre([], 640, 480)).toBeNull();
+    // Mirrored: palm at left of frame (x=0.08) maps to right edge of arena
+    for (const i of [0, 5, 9, 13, 17]) lm[i] = { x: 0.08, y: 0.5 };
+    expect(palmCentre(lm)!.x).toBeCloseTo(1);
+    expect(palmCentre([])).toBeNull();
+    expect(palmCentre(null)).toBeNull();
+    expect(palmCentre(undefined)).toBeNull();
   });
 });
