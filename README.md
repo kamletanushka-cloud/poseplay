@@ -4,7 +4,7 @@
 
 ### Catch stars with your hand.
 
-**Live demo:** https://poseplay.vercel.app
+**Live demo:** https://poseplay-three.vercel.app
 
 PosePlay is a webcam arcade game powered by **TensorFlow.js hand tracking**.
 Steer the catcher with your index finger, grab falling stars, dodge bombs,
