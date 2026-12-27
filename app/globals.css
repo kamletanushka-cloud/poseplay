@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --lime: #b6f09c;
+  --lime-bright: #8ee63a;
+  --violet: #7c3aed;
+  --violet-deep: #4c1d95;
+  --ink: #14101f;
+  --paper: #fdf6ff;
+  --pink: #ff5da2;
+}
+
+body {
+  background:
+    radial-gradient(circle at 8% 0%, rgba(142, 230, 58, 0.35), transparent 26rem),
+    radial-gradient(circle at 95% 8%, rgba(255, 93, 162, 0.28), transparent 24rem),
+    var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+.font-display { font-family: var(--font-display), system-ui, sans-serif; }
+.font-mono2 { font-family: var(--font-mono), ui-monospace, monospace; }
+
+.checker {
+  background-image:
+    linear-gradient(45deg, var(--ink) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--ink) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--ink) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--ink) 75%);
+  background-color: #fff;
+  background-size: 22px 22px;
+  background-position: 0 0, 0 11px, 11px -11px, -11px 0;
+}
+
+.sticker {
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  box-shadow: 7px 7px 0 var(--ink);
+}
+
+.badge {
+  display: inline-block;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 0.3rem 0.9rem;
+  font-weight: 800;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.btn-pop {
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  padding: 0.8rem 1.7rem;
+  font-weight: 800;
+  box-shadow: 4px 4px 0 var(--ink);
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+.btn-pop:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--ink); }
+.btn-pop:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+.btn-pop:disabled { opacity: 0.45; }
+
+.field {
+  width: 100%;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: #fff;
+  padding: 0.8rem 1rem;
+  color: var(--ink);
+  outline: none;
+  font-weight: 600;
+}
+.field::placeholder { color: #8a8296; }
