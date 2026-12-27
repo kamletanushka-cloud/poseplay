@@ -12,6 +12,25 @@ import { loadScores, saveScore, type ScoreEntry } from "../lib/store";
 type Mode = "choose" | "camera-loading" | "camera" | "pointer";
 type Phase = "ready" | "playing" | "paused" | "over";
 
+/** Visible tracking diagnostics — hand tracking must never fail silently. */
+type Diagnostics = {
+  camera: string;
+  model: string;
+  detection: string;
+  fps: number;
+  error: string;
+};
+const IDLE_DIAGNOSTICS: Diagnostics = {
+  camera: "off", model: "not loaded", detection: "—", fps: 0, error: "",
+};
+
+// MediaPipe Tasks Vision: wasm from jsDelivr pinned to the installed version,
+// hand model from Google's MediaPipe model storage. Both load on-device only.
+const TASKS_VISION_WASM =
+  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm";
+const HAND_MODEL_URL =
+  "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+
 type Particle = { x: number; y: number; vx: number; vy: number; life: number; color: string; size: number };
 type Popup = { x: number; y: number; text: string; color: string; born: number };
 
@@ -23,6 +42,11 @@ const HAND_CONNECTIONS: Array<[number, number]> = [
   [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16],
   [13, 17], [17, 18], [18, 19], [19, 20], [0, 17],
 ];
+
+function errorText(error: unknown): string {
+  if (error instanceof Error) return error.name + ": " + error.message;
+  return String(error);
+}
 
 function starPath(ctx: CanvasRenderingContext2D, r: number) {
   ctx.beginPath();
@@ -48,7 +72,14 @@ export default function Game() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const detectorRef = useRef<{ estimateHands: (v: HTMLVideoElement) => Promise<Array<{ keypoints: Array<{ x: number; y: number }> }>>; dispose?: () => void } | null>(null);
+  const landmarkerRef = useRef<{
+    detectForVideo: (v: HTMLVideoElement, ts: number) => { landmarks?: Array<Array<{ x: number; y: number }>> };
+    close?: () => void;
+  } | null>(null);
+  const lastVideoTimeRef = useRef(-1);
+  const detectCountRef = useRef(0);
+  const fpsWindowRef = useRef(0);
+  const lastErrorRef = useRef("");
   const stateRef = useRef<GameState>(initialState());
   const itemsRef = useRef<FallingItem[]>([]);
   const handRef = useRef<Point>({ x: 0.5, y: 0.8 });
@@ -56,7 +87,7 @@ export default function Game() {
   const trailRef = useRef<Point[]>([]);
   const particlesRef = useRef<Particle[]>([]);
   const popupsRef = useRef<Popup[]>([]);
-  const pointerRef = useRef({ x: 0.5, y: 0.8, active: false });
+  const pointerRef = useRef({ x: 0.5, y: 0.8, active: false, lastAt: 0 });
   const modeRef = useRef<Mode>("choose");
   const phaseRef = useRef<Phase>("ready");
   const handSeenRef = useRef(false);
@@ -75,6 +106,12 @@ export default function Game() {
   const [scores, setScores] = useState<ScoreEntry[]>([]);
   const [name, setName] = useState("");
   const [savedScore, setSavedScore] = useState(false);
+  const [diagnostics, setDiagnostics] = useState<Diagnostics>(IDLE_DIAGNOSTICS);
+  const diagnosticsRef = useRef<Diagnostics>(IDLE_DIAGNOSTICS);
+  const updateDiagnostics = useCallback((patch: Partial<Diagnostics>) => {
+    diagnosticsRef.current = { ...diagnosticsRef.current, ...patch };
+    setDiagnostics(diagnosticsRef.current);
+  }, []);
 
   useEffect(() => { setScores(loadScores()); }, []);
   useEffect(() => { modeRef.current = mode; }, [mode]);
@@ -83,10 +120,11 @@ export default function Game() {
   const stopCamera = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
-    detectorRef.current?.dispose?.();
-    detectorRef.current = null;
+    try { landmarkerRef.current?.close?.(); } catch { /* already closed */ }
+    landmarkerRef.current = null;
     skeletonRef.current = null;
     handSeenRef.current = false;
+    lastVideoTimeRef.current = -1;
     setHandSeen(false);
   }, []);
 
@@ -95,29 +133,67 @@ export default function Game() {
   async function startCamera() {
     setMessage("");
     setMode("camera-loading");
+    updateDiagnostics({ camera: "starting…", model: "not loaded", detection: "—", fps: 0, error: "" });
+    lastErrorRef.current = "";
     try {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error("getUserMedia is not available in this browser (needs HTTPS + a modern browser).");
+      }
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: 640, height: 480, facingMode: "user" }, audio: false,
+        video: {
+          facingMode: "user",
+          width: { ideal: 640 },
+          height: { ideal: 480 },
+        },
+        audio: false,
       });
       streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
+      const video = videoRef.current;
+      if (!video) throw new Error("Video element missing.");
+      video.srcObject = stream;
+      video.playsInline = true;
+      video.muted = true;
+      await video.play();
+      // iOS Safari: detection before real frames exist returns nothing forever.
+      await new Promise<void>((resolve, reject) => {
+        const check = () => {
+          if (video.videoWidth > 0 && video.readyState >= 2) resolve();
+          else setTimeout(check, 100);
+        };
+        setTimeout(() => reject(new Error("Camera started but no frames arrived (videoWidth stayed 0).")), 8000);
+        check();
+      });
+      updateDiagnostics({ camera: "on " + video.videoWidth + "×" + video.videoHeight, model: "loading…" });
+      setMessage("Camera on. Loading the MediaPipe hand model…");
+
+      const { FilesetResolver, HandLandmarker } = await import("@mediapipe/tasks-vision");
+      const fileset = await FilesetResolver.forVisionTasks(TASKS_VISION_WASM);
+      const create = (delegate: "GPU" | "CPU") =>
+        HandLandmarker.createFromOptions(fileset, {
+          baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate },
+          runningMode: "VIDEO",
+          numHands: 1,
+          minHandDetectionConfidence: 0.4,
+          minHandPresenceConfidence: 0.4,
+          minTrackingConfidence: 0.4,
+        });
+      let delegateUsed = "GPU";
+      try {
+        landmarkerRef.current = await create("GPU");
+      } catch (gpuError) {
+        // iOS Safari GPU delegate can fail; CPU is slower but reliable.
+        delegateUsed = "CPU (GPU failed: " + errorText(gpuError) + ")";
+        landmarkerRef.current = await create("CPU");
       }
-      setMessage("Camera on. Loading the hand-tracking model…");
-      const tf = await import("@tensorflow/tfjs");
-      await tf.setBackend("webgl").catch(() => tf.setBackend("cpu"));
-      await tf.ready();
-      const handPose = await import("@tensorflow-models/hand-pose-detection");
-      detectorRef.current = await handPose.createDetector(handPose.SupportedModels.MediaPipeHands, {
-        runtime: "tfjs", modelType: "lite", maxHands: 1,
-      }) as typeof detectorRef.current;
+      updateDiagnostics({ model: "ready · " + delegateUsed, detection: "waiting for hand…" });
       setMode("camera");
-      setMessage("Model ready. Hold your palm up — the glowing ring follows your palm. Mouse/touch still works too.");
-    } catch {
+      setMessage("Model ready. Hold your palm up — the glowing ring follows your palm, even before you press Start. Mouse/touch still works too.");
+    } catch (error) {
+      const text = errorText(error);
       stopCamera();
       setMode("pointer");
-      setMessage("Camera or model unavailable — no problem. Play with mouse or touch instead; the game is identical.");
+      updateDiagnostics({ camera: "failed", model: "failed", detection: "—", fps: 0, error: text });
+      setMessage("Hand tracking could not start: " + text + " — playing with mouse/touch instead; the game is identical.");
     }
   }
 
@@ -147,7 +223,6 @@ export default function Game() {
   useEffect(() => {
     let raf = 0;
     let last = performance.now();
-    let detectBusy = false;
 
     const burst = (x: number, y: number, color: string, count = 22) => {
       for (let i = 0; i < count; i++) {
@@ -171,26 +246,58 @@ export default function Game() {
       const W = canvas.width;
       const H = canvas.height;
 
-      // Hand tracking: palm centre, adaptive smoothing (snappy, no v1 lag)
-      if (modeRef.current === "camera" && detectorRef.current && videoRef.current && !detectBusy) {
-        detectBusy = true;
+      // Hand tracking (MediaPipe HandLandmarker): runs in every phase, so the
+      // ring moves on the start screen too — proof it works before playing.
+      // Errors are surfaced in diagnostics, never swallowed.
+      const video = videoRef.current;
+      if (
+        modeRef.current === "camera" && landmarkerRef.current && video &&
+        video.videoWidth > 0 && video.readyState >= 2 &&
+        video.currentTime !== lastVideoTimeRef.current
+      ) {
+        lastVideoTimeRef.current = video.currentTime;
         try {
-          const hands = await detectorRef.current.estimateHands(videoRef.current);
-          const vw = videoRef.current.videoWidth || 640;
-          const vh = videoRef.current.videoHeight || 480;
-          const palm = hands.length ? palmCentre(hands[0].keypoints, vw, vh) : null;
-          if (palm) {
+          const result = landmarkerRef.current.detectForVideo(video, now);
+          const landmarks = result.landmarks?.[0];
+          const palm = palmCentre(landmarks);
+          detectCountRef.current += 1;
+          if (now - fpsWindowRef.current >= 1000) {
+            const fps = Math.round((detectCountRef.current * 1000) / (now - fpsWindowRef.current));
+            detectCountRef.current = 0;
+            fpsWindowRef.current = now;
+            updateDiagnostics({ fps });
+          }
+          if (palm && landmarks) {
             handRef.current = smoothPoint(handRef.current, palm);
-            skeletonRef.current = hands[0].keypoints.map((kp) => mapHandPoint(kp.x / vw, kp.y / vh));
-            if (!handSeenRef.current) { handSeenRef.current = true; setHandSeen(true); }
+            skeletonRef.current = landmarks.map((lm) => mapHandPoint(lm.x, lm.y));
+            if (!handSeenRef.current) {
+              handSeenRef.current = true;
+              setHandSeen(true);
+              updateDiagnostics({ detection: "hand found ✓", error: "" });
+            }
           } else {
             skeletonRef.current = null;
-            if (handSeenRef.current) { handSeenRef.current = false; setHandSeen(false); }
+            if (handSeenRef.current) {
+              handSeenRef.current = false;
+              setHandSeen(false);
+              updateDiagnostics({ detection: "no hand in frame" });
+            } else if (diagnosticsRef.current.detection !== "no hand in frame") {
+              updateDiagnostics({ detection: "no hand in frame" });
+            }
           }
-        } catch { /* keep playing with pointer */ }
-        detectBusy = false;
+        } catch (error) {
+          const text = errorText(error);
+          if (text !== lastErrorRef.current) {
+            lastErrorRef.current = text;
+            updateDiagnostics({ detection: "detection error", error: text });
+            setMessage("Hand detection error: " + text + " — mouse/touch still works.");
+          }
+        }
       }
-      if (pointerRef.current.active) {
+      const pointerFresh =
+        pointerRef.current.active && now - pointerRef.current.lastAt < 300;
+      const handDriving = modeRef.current === "camera" && handSeenRef.current;
+      if (pointerFresh && !handDriving) {
         handRef.current = smoothPoint(handRef.current, pointerRef.current);
       }
 
@@ -413,7 +520,7 @@ export default function Game() {
       }
 
       // Catcher: trail + glowing ring/orb + combo arc
-      const handLost = modeRef.current === "camera" && !handSeenRef.current && !pointerRef.current.active;
+      const handLost = modeRef.current === "camera" && !handSeenRef.current && !(pointerRef.current.active && now - pointerRef.current.lastAt < 300);
       trailRef.current.forEach((p, i) => {
         ctx.globalAlpha = (i / trailRef.current.length) * 0.28;
         ctx.fillStyle = "#8ee63a";
@@ -535,7 +642,7 @@ export default function Game() {
 
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [updateDiagnostics]);
 
   function onPointer(e: React.PointerEvent<HTMLCanvasElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -543,6 +650,7 @@ export default function Game() {
       x: clamp01((e.clientX - rect.left) / rect.width),
       y: clamp01((e.clientY - rect.top) / rect.height),
       active: true,
+      lastAt: performance.now(),
     };
   }
 
@@ -574,11 +682,13 @@ export default function Game() {
             onPointerMove={onPointer}
             onPointerDown={onPointer}
             onPointerLeave={() => { pointerRef.current.active = false; }}
+            onPointerUp={() => { pointerRef.current.active = false; }}
+            onPointerCancel={() => { pointerRef.current.active = false; }}
           />
           <div className={"absolute bottom-3 right-3 overflow-hidden rounded-2xl border-[3px] border-[#8ee63a] shadow-[0_10px_30px_rgba(0,0,0,0.45)] " + (mode === "camera" || mode === "camera-loading" ? "" : "hidden")}>
             <video ref={videoRef} playsInline muted className="block w-28 -scale-x-100 sm:w-32" />
             <p className="bg-[#120826] py-0.5 text-center font-mono2 text-[10px] font-bold uppercase tracking-[0.25em] text-[#b6f09c]">
-              {handSeen ? "● hand locked" : "○ show hand"}
+              {diagnostics.error ? "⚠ tracking error" : handSeen ? "● hand locked" + (diagnostics.fps ? " · " + diagnostics.fps + "fps" : "") : "○ show hand"}
             </p>
           </div>
           {phase !== "playing" && (
@@ -681,6 +791,15 @@ export default function Game() {
               : "Mouse, touch, or camera — all steer the same catcher. Switch anytime."}
           </p>
           {message && <p className="mt-2 rounded-xl bg-[#b6f09c]/60 p-3 text-sm font-semibold">{message}</p>}
+          {(mode === "camera" || mode === "camera-loading" || diagnostics.error) && (
+            <p className="mt-2 rounded-xl bg-[#14101f] p-3 font-mono2 text-[11px] leading-5 text-[#b6f09c]">
+              camera: {diagnostics.camera} · model: {diagnostics.model}
+              <br />
+              detection: {diagnostics.detection}
+              {diagnostics.fps > 0 ? " · " + diagnostics.fps + " fps" : ""}
+              {diagnostics.error && <><br />error: {diagnostics.error}</>}
+            </p>
+          )}
           <div className="mt-4 flex flex-wrap gap-3">
             {phase === "playing" && <button onClick={() => setPhase("paused")} className="btn-pop bg-white">⏸️ Pause</button>}
             {(phase === "playing" || phase === "paused") && <button onClick={startGame} className="btn-pop bg-[#ddd0ff]">↻ Restart</button>}
@@ -691,7 +810,7 @@ export default function Game() {
               <button onClick={startPointer} className="btn-pop bg-white">Camera off</button>
             )}
           </div>
-          <p className="mt-3 text-sm font-semibold text-[#4c4358]">🔒 Video never leaves your device. Hand tracking runs locally with TensorFlow.js.</p>
+          <p className="mt-3 text-sm font-semibold text-[#4c4358]">🔒 Video never leaves your device. Hand tracking runs locally with MediaPipe HandLandmarker.</p>
         </div>
 
         <div className="sticker p-5">
