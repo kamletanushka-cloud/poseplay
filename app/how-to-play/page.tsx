@@ -1,10 +1,10 @@
 import Link from "next/link";
 
 const CARDS = [
-  ["📷 Camera mode", "Allow camera access and hold one hand up. Your index fingertip steers the catcher. Sit facing a light source, keep your hand inside the frame, and move slowly at first — the tracker smooths your motion."],
+  ["📷 Camera mode", "Allow camera access and hold one hand up. The glowing ring follows the centre of your palm — steadier than a fingertip, and stars near the ring drift toward it. Sit facing a light source and keep your palm inside the frame. The first 5 seconds are a warm-up: only slow stars."],
   ["🖱️ Mouse / touch demo", "No camera, no problem. Move your mouse or drag your finger across the arena. Same stars, same bombs, same leaderboard. This is also the automatic fallback if camera permission is denied."],
-  ["⭐ Catch stars", "Each star is 10 points, plus a combo bonus that grows every 5 catches in a row. Every 10 stars raises your level: items fall faster, spawn quicker, and bombs get more common."],
-  ["💣 Dodge bombs", "Touching a bomb costs a life and resets your combo. Letting a star fall past you also costs a life. Let bombs fall — they cannot hurt you at the bottom."],
+  ["⭐ Catch stars", "Each star is 10 points, plus a combo bonus that grows every 5 catches in a row. Stars close to your ring get pulled in — you do not need pixel-perfect aim. Every 10 stars raises your level: items fall faster, spawn quicker, and bombs get more common."],
+  ["💣 Dodge bombs", "Touching a bomb costs a life and resets your combo. Letting a star fall past you only resets your combo — it never costs a life. Let bombs fall — they cannot hurt you at the bottom."],
   ["💖⏰ Power-ups", "Hearts restore a life (max 5). Clocks add 5 seconds. Both give 5 bonus points. Rare — grab them when safe."],
   ["🏆 High scores", "You have 60 seconds and 3 lives. When the game ends, save your name to the leaderboard. Scores live in your browser and survive refreshes."],
 ];
