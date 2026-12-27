@@ -7,7 +7,8 @@
 **Live demo:** https://poseplay-three.vercel.app
 
 PosePlay is a webcam arcade game powered by **TensorFlow.js hand tracking**.
-Steer the catcher with your index finger, grab falling stars, dodge bombs,
+The glowing ring follows the centre of your palm; nearby stars drift into it.
+Grab falling stars, dodge bombs,
 grab hearts and clocks — 60 seconds, 3 lives, 10 levels. No camera?
 Mouse and touch play the exact same game, and every camera failure path
 falls back gracefully instead of breaking.
@@ -28,9 +29,11 @@ falls back gracefully instead of breaking.
 
 ## ✨ Features
 
-- **Real hand tracking** — MediaPipe Hands (lite) via TensorFlow.js, index-fingertip control, mirrored and smoothed
+- **Real hand tracking** — MediaPipe Hands (lite) via TensorFlow.js, palm-centre control (wrist + knuckles), mirrored, edge-expanded mapping, adaptive smoothing (stable when still, snappy when moving), live hand-skeleton overlay and camera PiP
+- **Forgiving by design** — generous catch radius, magnet pull on nearby stars/hearts/clocks, swept collision (no tunnelling), 5-second warm-up of slow stars, and missing a star only resets your combo — bombs are the only life risk
 - **Effortless fallbacks** — mouse/touch always works; no-camera demo mode; clear permission and model-loading states
-- **Full game loop** — score, combo bonus, lives, levels, timer, pause/restart, game over
+- **Full game loop** — score, combo meter + bonus, lives, levels with banner, timer, pause/restart, game-over stats (caught / missed / accuracy / best combo)
+- **Premium canvas arena** — violet-indigo gradient, parallax starfield, glowing drawn stars/bombs/hearts/clocks with trails, particle bursts, score popups, screen shake on bombs
 - **Power-ups** — hearts restore lives, clocks add time
 - **Persistent leaderboard** — high scores saved on-device with a visible list
 - **Y2K arcade sticker design** — lime + violet, checker accents, chunky type, hard shadows; phone playable with touch
@@ -50,8 +53,9 @@ dynamically only when you choose camera mode.
 
 ## 🧪 Tested like a pro
 
-Pure game logic (`lib/game.ts` — spawning, collision, scoring, levels,
-lives, timer) is covered by **Vitest unit tests**. **GitHub Actions CI**
+Pure game logic (`lib/game.ts` — spawning, warm-up, magnet, swept collision,
+adaptive smoothing, palm tracking, scoring, levels, lives, timer) is covered
+by **23 Vitest unit tests**. **GitHub Actions CI**
 runs tests and a production build on every push.
 
 ```bash
