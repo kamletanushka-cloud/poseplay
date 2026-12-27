@@ -6,7 +6,7 @@
 
 **Live demo:** https://poseplay-three.vercel.app
 
-PosePlay is a webcam arcade game powered by **TensorFlow.js hand tracking**.
+PosePlay is a webcam arcade game powered by **MediaPipe HandLandmarker** hand tracking.
 The glowing ring follows the centre of your palm; nearby stars drift into it.
 Grab falling stars, dodge bombs,
 grab hearts and clocks — 60 seconds, 3 lives, 10 levels. No camera?
@@ -29,9 +29,9 @@ falls back gracefully instead of breaking.
 
 ## ✨ Features
 
-- **Real hand tracking** — MediaPipe Hands (lite) via TensorFlow.js, palm-centre control (wrist + knuckles), mirrored, edge-expanded mapping, adaptive smoothing (stable when still, snappy when moving), live hand-skeleton overlay and camera PiP
+- **Real hand tracking** — MediaPipe HandLandmarker (Tasks Vision, GPU delegate with CPU fallback), palm-centre control (wrist + knuckles), mirrored, edge-expanded mapping, adaptive smoothing (stable when still, snappy when moving), live hand-skeleton overlay and camera PiP
 - **Forgiving by design** — generous catch radius, magnet pull on nearby stars/hearts/clocks, swept collision (no tunnelling), 5-second warm-up of slow stars, and missing a star only resets your combo — bombs are the only life risk
-- **Effortless fallbacks** — mouse/touch always works; no-camera demo mode; clear permission and model-loading states
+- **Effortless fallbacks** — mouse/touch always works; no-camera demo mode; visible tracking diagnostics (camera/model/detection/FPS) so failures are never silent, with exact error messages
 - **Full game loop** — score, combo meter + bonus, lives, levels with banner, timer, pause/restart, game-over stats (caught / missed / accuracy / best combo)
 - **Premium canvas arena** — violet-indigo gradient, parallax starfield, glowing drawn stars/bombs/hearts/clocks with trails, particle bursts, score popups, screen shake on bombs
 - **Power-ups** — hearts restore lives, clocks add time
@@ -48,7 +48,7 @@ falls back gracefully instead of breaking.
 ## 🔒 Privacy
 
 Video never leaves your device. Frames are analysed locally in the browser
-and discarded. Nothing is recorded or uploaded. TensorFlow.js loads
+and discarded. Nothing is recorded or uploaded. The MediaPipe runtime and model load
 dynamically only when you choose camera mode.
 
 ## 🧪 Tested like a pro
@@ -64,7 +64,7 @@ npm test
 
 ## 🛠️ Tech Stack
 
-Next.js · TypeScript · Tailwind CSS · TensorFlow.js · MediaPipe Hands · Vitest · GitHub Actions
+Next.js · TypeScript · Tailwind CSS · MediaPipe Tasks Vision (HandLandmarker) · Vitest · GitHub Actions
 
 ## 🚀 Run Locally
 
