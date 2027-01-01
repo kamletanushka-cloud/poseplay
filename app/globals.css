@@ -73,3 +73,69 @@ body {
   font-weight: 600;
 }
 .field::placeholder { color: #8a8296; }
+
+/* Premium editorial theme — exterior only: color, type feel, radius, shadow. */
+:root {
+  --lime: #c9d2b8;
+  --lime-bright: #8a9a6b;
+  --violet: #5b4a68;
+  --violet-deep: #3d3049;
+  --ink: #211a14;
+  --paper: #f6f1e7;
+  --pink: #c48b7a;
+}
+
+body {
+  background:
+    radial-gradient(circle at 8% 0%, rgba(185, 151, 91, 0.14), transparent 34rem),
+    radial-gradient(circle at 95% 8%, rgba(91, 74, 104, 0.12), transparent 30rem),
+    var(--paper);
+  letter-spacing: -0.01em;
+}
+
+.font-display {
+  font-weight: 560;
+  letter-spacing: -0.035em;
+}
+
+.checker {
+  background-image: conic-gradient(rgba(33, 26, 20, 0.16) 25%, transparent 0 50%, rgba(33, 26, 20, 0.16) 0 75%, transparent 0);
+}
+
+.sticker {
+  border: 1px solid rgba(33, 26, 20, 0.55);
+  border-radius: 1.25rem;
+  box-shadow: 0 18px 40px rgba(61, 48, 73, 0.14), 0 2px 8px rgba(33, 26, 20, 0.08);
+}
+
+.badge {
+  border: 1px solid rgba(33, 26, 20, 0.45);
+  box-shadow: 0 6px 16px rgba(61, 48, 73, 0.12);
+  letter-spacing: 0.14em;
+}
+
+.btn-pop {
+  border: 1px solid rgba(33, 26, 20, 0.6);
+  border-radius: 999px;
+  box-shadow: 0 10px 24px rgba(61, 48, 73, 0.18);
+  letter-spacing: -0.01em;
+}
+
+.btn-pop:hover { transform: translateY(-1px); box-shadow: 0 14px 30px rgba(61, 48, 73, 0.22); }
+.btn-pop:active { transform: translateY(0); box-shadow: 0 6px 14px rgba(61, 48, 73, 0.16); }
+
+/* Muted editorial remap of bright utility accents used across pages. */
+.bg-yellow-200, .bg-amber-200 { background-color: #ecdcb8 !important; }
+.bg-yellow-300, .bg-amber-300 { background-color: #d9b166 !important; }
+.bg-yellow-400, .bg-amber-400 { background-color: #b9975b !important; }
+.bg-sky-200, .bg-cyan-200 { background-color: #d7e0e4 !important; }
+.bg-sky-300, .bg-cyan-300 { background-color: #a8bcc4 !important; }
+.bg-pink-200, .bg-rose-200 { background-color: #ecd6cc !important; }
+.bg-pink-300, .bg-rose-300 { background-color: #d8ab9c !important; }
+.bg-lime-200, .bg-green-200 { background-color: #dbe2cc !important; }
+.bg-lime-300, .bg-green-300 { background-color: #b3c096 !important; }
+.bg-violet-200, .bg-purple-200 { background-color: #ded6e4 !important; }
+.bg-violet-300, .bg-purple-300 { background-color: #b8a8c4 !important; }
+.text-yellow-300, .text-amber-300 { color: #d9b166 !important; }
+.text-pink-400, .text-rose-400 { color: #c48b7a !important; }
+.text-lime-300, .text-green-300 { color: #aebd8f !important; }
