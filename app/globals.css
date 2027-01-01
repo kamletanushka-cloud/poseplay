@@ -139,3 +139,29 @@ body {
 .text-yellow-300, .text-amber-300 { color: #d9b166 !important; }
 .text-pink-400, .text-rose-400 { color: #c48b7a !important; }
 .text-lime-300, .text-green-300 { color: #aebd8f !important; }
+
+/* Remap hardcoded hex utility classes to the same editorial palette. */
+body { background-color: #f6f1e7 !important; background-image: radial-gradient(circle at 8% 0%, rgba(201,210,184,0.5), transparent 34rem), radial-gradient(circle at 95% 8%, rgba(227,217,232,0.55), transparent 30rem) !important; }
+[class~="bg-[#8ee63a]"], [class~="hover:bg-[#8ee63a]"]:hover { background-color: #8a9a6b !important; }
+[class~="bg-[#b6f09c]"] { background-color: #c9d2b8 !important; }
+[class~="bg-[#7c3aed]"], [class~="hover:bg-[#7c3aed]"]:hover { background-color: #5b4a68 !important; }
+[class~="bg-[#4c1d95]"] { background-color: #3d3049 !important; }
+[class~="bg-[#ff5da2]"] { background-color: #c48b7a !important; }
+[class~="bg-[#14101f]"] { background-color: #211a14 !important; }
+[class~="bg-[#fdf6ff]"] { background-color: #f6f1e7 !important; }
+[class~="bg-[#ddd0ff]"] { background-color: #e3d9e8 !important; }
+[class~="bg-[#ffd23f]"] { background-color: #d9b166 !important; }
+[class~="bg-[#ffe45e]"] { background-color: #e3c98a !important; }
+[class~="bg-[#7dd3fc]"] { background-color: #a8bcc4 !important; }
+[class~="bg-[#ffb3d9]"] { background-color: #ecd6cc !important; }
+[class~="text-[#8ee63a]"] { color: #8a9a6b !important; }
+[class~="text-[#b6f09c]"] { color: #c9d2b8 !important; }
+[class~="text-[#7c3aed]"] { color: #5b4a68 !important; }
+[class~="text-[#ff5da2]"] { color: #c48b7a !important; }
+[class~="text-[#14101f]"] { color: #211a14 !important; }
+[class~="text-[#ffd23f]"] { color: #d9b166 !important; }
+[class~="border-[#14101f]"] { border-color: rgba(33,26,20,0.55) !important; }
+.bg-lime-400 { background-color: #aebd8f !important; }
+.bg-pink-400 { background-color: #c48b7a !important; }
+.bg-violet-500, .bg-violet-600 { background-color: #5b4a68 !important; }
+.text-violet-600, .text-violet-700 { color: #5b4a68 !important; }
